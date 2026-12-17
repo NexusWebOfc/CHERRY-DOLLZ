@@ -90,7 +90,7 @@ $("saveRoster").addEventListener("click",async()=>{
  const lineId=$("rosterLineId").value;if(!lineId)return;$("rosterMsg").textContent="Salvando jogadores...";
  const {error:delError}=await client.from("line_membros_cd").delete().eq("line_id",lineId);
  if(delError){$("rosterMsg").textContent="Erro ao atualizar jogadores.";console.error(delError);return;}
- if(rosterMembers.length){const rows=rosterMembers.map(id=>({line_id:Number(lineId),membro_id:Number(id)}));const {error:insError}=await client.from("line_membros_cd").insert(rows);if(insError){$("rosterMsg").textContent="Falha ao salvar jogadores.";console.error(insError);return;}}
+ if(rosterMembers.length){const {error:moveError}=await client.from("line_membros_cd").delete().in("membro_id",rosterMembers.map(Number));if(moveError){$("rosterMsg").textContent="Não foi possível mover os jogadores selecionados.";console.error(moveError);return;}const rows=rosterMembers.map(id=>({line_id:Number(lineId),membro_id:Number(id)}));const {error:insError}=await client.from("line_membros_cd").insert(rows);if(insError){$("rosterMsg").textContent="Falha ao salvar jogadores.";console.error(insError);return;}}
  $("rosterMsg").textContent="Jogadores da line atualizados!";
 });
 
