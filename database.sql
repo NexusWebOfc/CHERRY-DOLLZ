@@ -47,3 +47,38 @@ alter table public.inscricoes_cd
   add column if not exists nome_completo text,
   add column if not exists acompanha_grupo text,
   add column if not exists line_organizada text;
+
+
+-- CHERRY DOLLZ: organização dos membros removidos.
+alter table public.membros_cd add column if not exists removido boolean not null default false;
+
+-- Administradores: políticas de gestão. O usuário precisa existir em admins_cd.
+drop policy if exists "CD admins manage members" on public.membros_cd;
+create policy "CD admins manage members" on public.membros_cd for all to authenticated
+using (exists (select 1 from public.admins_cd a where a.user_id = auth.uid()))
+with check (exists (select 1 from public.admins_cd a where a.user_id = auth.uid()));
+
+drop policy if exists "CD admins manage lines" on public.lines_cd;
+create policy "CD admins manage lines" on public.lines_cd for all to authenticated
+using (exists (select 1 from public.admins_cd a where a.user_id = auth.uid()))
+with check (exists (select 1 from public.admins_cd a where a.user_id = auth.uid()));
+
+drop policy if exists "CD admins manage results" on public.resultados_cd;
+create policy "CD admins manage results" on public.resultados_cd for all to authenticated
+using (exists (select 1 from public.admins_cd a where a.user_id = auth.uid()))
+with check (exists (select 1 from public.admins_cd a where a.user_id = auth.uid()));
+
+drop policy if exists "CD admins read applications" on public.inscricoes_cd;
+create policy "CD admins read applications" on public.inscricoes_cd for select to authenticated
+using (exists (select 1 from public.admins_cd a where a.user_id = auth.uid()));
+
+drop policy if exists "CD admins update applications" on public.inscricoes_cd;
+create policy "CD admins update applications" on public.inscricoes_cd for update to authenticated
+using (exists (select 1 from public.admins_cd a where a.user_id = auth.uid()))
+with check (exists (select 1 from public.admins_cd a where a.user_id = auth.uid()));
+
+drop policy if exists "CD admins delete applications" on public.inscricoes_cd;
+create policy "CD admins delete applications" on public.inscricoes_cd for delete to authenticated
+using (exists (select 1 from public.admins_cd a where a.user_id = auth.uid()));
+
+grant select, insert, update, delete on public.membros_cd, public.lines_cd, public.resultados_cd, public.inscricoes_cd to authenticated;
