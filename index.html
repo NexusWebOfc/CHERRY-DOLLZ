@@ -27,7 +27,7 @@
 <label>Nick no Free Fire<input name="nick" placeholder="Ex.: cry Luna" required maxlength="40" autocomplete="nickname"></label>
 <label>ID do jogador<input name="id_jogo" placeholder="Seu ID numérico" required maxlength="20" inputmode="numeric"></label>
 <div class="field-row"><label>Idade<input name="idade" type="number" placeholder="Sua idade" min="13" max="99" required></label><label>Cidade / Estado<input name="cidade" placeholder="Ex.: Curitiba - PR" maxlength="60"></label></div>
-<label>Contato (opcional)<input name="contato" placeholder="WhatsApp ou Discord" maxlength="60"></label>
+<label>WhatsApp <span class="required-mark">• OBRIGATÓRIO</span><input name="contato" type="tel" placeholder="(DDD) 99999-9999" maxlength="20" minlength="10" pattern="[0-9()+\\s-]{10,20}" title="Informe um número de WhatsApp válido com DDD." inputmode="tel" autocomplete="tel" required></label>
 </div>
 <div class="form-step" data-step="1"><h3>Seu perfil no jogo</h3><p class="step-hint">Queremos entender como você joga.</p>
 <div class="field-row"><label>Nível da conta<input name="nivel_conta" type="number" min="1" max="500" placeholder="Ex.: 55"></label><label>Patente atual<select name="patente"><option value="">Selecione</option><option>Bronze</option><option>Prata</option><option>Ouro</option><option>Platina</option><option>Diamante</option><option>Mestre</option><option>Elite</option><option>Outra</option></select></label></div>
