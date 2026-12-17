@@ -31,3 +31,13 @@ create policy "Public submit applications CD" on public.inscricoes_cd for insert
 grant select on public.membros_cd, public.lines_cd, public.resultados_cd to anon, authenticated;
 grant insert on public.inscricoes_cd to anon, authenticated;
 grant usage, select on all sequences in schema public to anon, authenticated;
+
+
+-- CAMPOS EXTRAS DO FORMULÁRIO DE RECRUTAMENTO
+alter table public.inscricoes_cd
+  add column if not exists cidade text,
+  add column if not exists nivel_conta integer,
+  add column if not exists patente text,
+  add column if not exists atividade text,
+  add column if not exists disponibilidade text,
+  add column if not exists guerras text;
