@@ -41,3 +41,9 @@ alter table public.inscricoes_cd
   add column if not exists atividade text,
   add column if not exists disponibilidade text,
   add column if not exists guerras text;
+
+-- Campos adicionais para espelhar o formulário oficial de recrutamento.
+alter table public.inscricoes_cd
+  add column if not exists nome_completo text,
+  add column if not exists acompanha_grupo text,
+  add column if not exists line_organizada text;
