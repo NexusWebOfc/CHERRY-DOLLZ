@@ -34,7 +34,7 @@
 <label>ID do jogador *<input name="id_jogo" inputmode="numeric" maxlength="20" placeholder="Seu ID do Free Fire" required></label>
 <div class="field-row"><label>Idade *<input name="idade" type="number" min="1" max="99" placeholder="Sua idade" required></label><label>Nível da conta *<input name="nivel_conta" type="number" min="1" max="500" placeholder="Nível atual" required></label></div>
 <label>Cidade / Estado *<input name="cidade" maxlength="80" placeholder="Ex.: Passos Maia - SC" required></label>
-<label>WhatsApp com DDD * <span class="required-mark">OBRIGATÓRIO</span><input name="contato" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" minlength="10" pattern="[0-9()+\\s-]{10,20}" placeholder="(00) 00000-0000" title="Informe um WhatsApp válido com DDD." required></label>
+<label>WhatsApp com DDD * <span class="required-mark">OBRIGATÓRIO</span><input name="contato" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" minlength="10" pattern="[0-9()+\s-]{10,20}" placeholder="(00) 00000-0000" title="Informe um WhatsApp válido com DDD." required></label>
 </div>
 <div class="form-step" data-step="1">
 <p class="eyebrow">02 / PERFIL COMPETITIVO</p><h2>Seu perfil no jogo</h2><p class="step-hint">Selecione sua função e sua patente atual.</p>
@@ -65,7 +65,7 @@ $("nextStep").addEventListener("click",()=>{if(valid()&&current<2){current++;sho
 $("prevStep").addEventListener("click",()=>{if(current>0){current--;show();$("formMsg").textContent=""}});
 form.addEventListener("submit",async e=>{e.preventDefault();if(!valid())return;const msg=$("formMsg"),btn=$("submitApply");const d=Object.fromEntries(new FormData(form).entries());if(!client){msg.textContent="Não foi possível conectar ao sistema. Tente novamente mais tarde.";return}
 if(d.guerras!=="Sim"){msg.textContent="A participação nas guerras é obrigatória para fazer parte da CHERRY DOLLZ. Sua inscrição não pode ser enviada com essa resposta.";return}
-const digits=d.contato.replace(/\\D/g,"");if(digits.length<10||digits.length>11){msg.textContent="Informe um WhatsApp válido com DDD.";return}
+const digits=d.contato.replace(/\D/g,"");if(digits.length<10||digits.length>11){msg.textContent="Informe um WhatsApp válido com DDD.";return}
 const payload={nome_completo:d.nome_completo.trim(),nick:d.nick.trim(),id_jogo:d.id_jogo.trim(),idade:Number(d.idade),nivel_conta:Number(d.nivel_conta),cidade:d.cidade.trim(),contato:d.contato.trim(),funcao:d.funcao,patente:d.patente,atividade:d.atividade,guerras:d.guerras,disponibilidade:d.guerras,acompanha_grupo:d.acompanha_grupo,line_organizada:d.line_organizada,sobre:"",status:"Pendente"};
 btn.disabled=true;msg.textContent="Enviando sua inscrição...";
 const {error}=await client.from("inscricoes_cd").insert(payload);btn.disabled=false;
