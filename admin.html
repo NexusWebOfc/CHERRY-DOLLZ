@@ -81,7 +81,7 @@ saveForm("resultForm","resultados_cd",["titulo","pontos","data_resultado","descr
 
 // RESULTADOS GG integrados ao painel administrativo
 let ggMembers=[],ggLines=[],ggLinks=[],ggHistory=[];
-const ggNorm=s=>String(s??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const ggNorm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const ggRoleKey=role=>{const v=ggNorm(role);return v.includes("rush")?"rush":v.includes("cura")?"cura":v.includes("gas")?"gas":v.includes("suporte")?"suporte":null};
 const ggTarget=(role,line)=>{const key=ggRoleKey(role),value=key?line?.metas_gg?.[key]:null;return value===null||value===undefined||value===""?null:Number(value)};
 function ggRoster(){return ggMembers.map(m=>{const link=ggLinks.find(x=>String(x.membro_id)===String(m.id));const line=link?ggLines.find(x=>String(x.id)===String(link.line_id)):null;const role=link?.funcao||m.funcao||"";return {...m,lineId:link?.line_id||"",lineName:line?.nome||"SEM LINE",role,meta:ggTarget(role,line)}})}
@@ -91,13 +91,25 @@ async function ggRender(){
  const roster=ggRoster(),{data:old,error}=await client.from("gg_resultados_cd").select("membro_id,pontos,meta,line_id,funcao").eq("data_resultado",$("ggDate").value);
  if(error){$("ggMsg").textContent="Erro ao consultar GG: "+error.message;return}
  const saved=old||[],q=ggNorm($("ggSearch").value),filtered=roster.filter(m=>!q||ggNorm(m.nick||m.nome).includes(q));
- $("ggPlayers").innerHTML=filtered.length?filtered.map(m=>{
-  const prev=saved.find(x=>String(x.membro_id)===String(m.id)),hit=prev&&m.meta!==null&&Number(prev.pontos)>=m.meta;
-  return '<article class="item" data-gg-member="'+esc(m.id)+'" data-gg-line="'+esc(m.lineId)+'" data-gg-role="'+esc(m.role)+'" data-gg-meta="'+(m.meta??"")+'"><h3>'+esc(m.nick||m.nome)+'</h3><p>'+esc(m.lineName)+' • '+esc(m.role||"Função não definida")+'</p><div class="field"><label>PONTOS DA GG</label><input class="ggPoints" type="number" min="0" step="1" placeholder="Digite a pontuação" '+(m.lineId?'':'disabled')+' value="'+(prev?esc(prev.pontos):'')+'"></div>'+(m.lineId?'':'<p class="msg">Vincule este jogador a uma line na aba LINES.</p>')+'<p class="muted">'+(m.meta===null?'Meta não definida para esta função':'Meta individual: '+m.meta+' pontos • '+(hit?'<b style="color:#8fdb9a">META BATIDA</b>':'META NÃO BATIDA'))+'</p></article>'
- }).join(""):'<div class="empty">Nenhum jogador encontrado.</div>';
- const entered=roster.filter(m=>saved.some(x=>String(x.membro_id)===String(m.id)));
- $("ggSummary").innerHTML='<div class="stat"><strong>'+roster.length+'</strong><span>JOGADORES CADASTRADOS</span></div><div class="stat"><strong>'+ggLines.length+'</strong><span>LINES</span></div><div class="stat"><strong>'+entered.length+'</strong><span>JÁ LANÇADOS NESTA DATA</span></div>';
+ const byMember=new Map(saved.map(x=>[String(x.membro_id),x]));
+ const lineCards=ggLines.map(line=>{
+  const players=roster.filter(m=>String(m.lineId)===String(line.id));
+  if(!players.length)return "";
+  const target=players.reduce((sum,m)=>sum+(m.meta===null?0:m.meta),0);
+  const total=players.reduce((sum,m)=>sum+Number(byMember.get(String(m.id))?.pontos||0),0);
+  const complete=players.every(m=>m.meta!==null&&byMember.has(String(m.id)));
+  const hit=complete&&players.every(m=>Number(byMember.get(String(m.id)).pontos)>=m.meta);
+  const state=hit?'<b style="color:#8fdb9a">META DA LINE BATIDA</b>':complete?'<b style="color:#ff9b9b">META DA LINE NÃO BATIDA</b>':'<b style="color:#e8c878">META DA LINE PENDENTE</b>';
+  return '<article class="item"><div class="bar"><h3>'+esc(line.nome)+'</h3>'+state+'</div><p><b>'+total+' / '+target+' pontos</b> • '+players.length+' jogadores</p><p>'+players.map(m=>{const r=byMember.get(String(m.id));const status=!r?'AGUARDANDO LANÇAMENTO':m.meta===null?'META NÃO CONFIGURADA':Number(r.pontos)>=m.meta?'META BATIDA':'META NÃO BATIDA';return esc(m.nick)+' ('+esc(m.role||"sem função")+'): '+(r?esc(r.pontos):'0')+'/'+(m.meta??"—")+' pts • '+status}).join(' | ')+'</p></article>';
+ }).join("");
+ $("ggSummary").innerHTML='<div class="stat"><strong>'+roster.length+'</strong><span>JOGADORES CADASTRADOS</span></div><div class="stat"><strong>'+ggLines.length+'</strong><span>LINES</span></div><div class="stat"><strong>'+saved.length+'</strong><span>JÁ LANÇADOS NESTA DATA</span></div>';
+ $("ggPlayers").innerHTML=(lineCards?'<div style="grid-column:1/-1"><h3>ACOMPANHAMENTO DAS METAS POR LINE</h3><div class="list">'+lineCards+'</div></div>':'')+(filtered.length?filtered.map(m=>{
+  const prev=byMember.get(String(m.id)),points=prev?Number(prev.pontos):null;
+  const status=m.meta===null?'META NÃO CONFIGURADA':prev?(points>=m.meta?'<b style="color:#8fdb9a">META BATIDA</b>':'<b style="color:#ff9b9b">META NÃO BATIDA</b>'):'<b style="color:#e8c878">AGUARDANDO LANÇAMENTO</b>';
+  return '<article class="item" data-gg-member="'+esc(m.id)+'" data-gg-line="'+esc(m.lineId)+'" data-gg-role="'+esc(m.role)+'" data-gg-meta="'+(m.meta??"")+'"><h3>'+esc(m.nick||m.nome)+'</h3><p>'+esc(m.lineName)+' • '+esc(m.role||"Função não definida")+'</p><div class="field"><label>PONTOS DA GG</label><input class="ggPoints" type="number" min="0" step="1" placeholder="Digite a pontuação" '+(m.lineId?'':'disabled')+' value="'+(prev?esc(prev.pontos):'')+'"></div>'+(m.lineId?'':'<p class="msg">Vincule este jogador a uma line na aba LINES.</p>')+'<p class="muted">'+(m.meta===null?'Meta não definida para esta função':'Meta individual: '+m.meta+' pontos')+' • '+status+'</p></article>';
+ }).join(""):'<div class="empty">Nenhum jogador encontrado.</div>');
 }
+
 async function ggLoadHistory(){
  const {data,error}=await client.from("gg_resultados_cd").select("*").order("data_resultado",{ascending:false}).limit(300);
  if(error){$("ggHistory").innerHTML='<div class="empty">Erro ao carregar histórico: '+esc(error.message)+'</div>';return}
