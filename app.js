@@ -15,8 +15,8 @@
  async function loadLines(){
   const {data:lines,error}=await client.from("lines_cd").select("id,nome,descricao").eq("ativa",true).order("nome");
   if(error||!lines?.length){$("linesGrid").innerHTML='<article class="placeholder">As lines oficiais serão divulgadas em breve.</article>';return}
-  const {data:links, error:linkError}=await client.from("line_membros_cd").select("line_id,membro_id,membros_cd(nick,nome,funcao)");
-  const byLine={};(links||[]).forEach(x=>{(byLine[x.line_id]??=[]).push(x.membros_cd)}); 
+  const {data:links, error:linkError}=await client.from("line_membros_cd").select("line_id,membro_id,funcao,membros_cd(nick,nome,funcao)");
+  const byLine={};(links||[]).forEach(x=>{(byLine[x.line_id]??=[]).push({...x.membros_cd,funcao:x.funcao||x.membros_cd?.funcao})}); 
   $("linesGrid").innerHTML=lines.map(line=>{const roster=(byLine[line.id]||[]).filter(Boolean);return '<article class="card"><h3>'+esc(line.nome)+'</h3><p>'+esc(line.descricao||"Formação oficial da CHERRY DOLLZ.")+'</p>'+(linkError?'<p>Integrantes indisponíveis no momento.</p>':roster.length?'<div class="line-roster"><b>INTEGRANTES</b>'+roster.map(m=>'<p>'+esc(m.nick||m.nome)+(m.funcao?' • '+esc(m.funcao):'')+'</p>').join("")+'</div>':'<p>Integrantes em organização.</p>')+'</article>'}).join("");
  }
  async function loadResults(){const {data,error}=await client.from("resultados_cd").select("titulo,pontos,data_resultado,descricao").order("data_resultado",{ascending:false}).limit(30);$("results").innerHTML=error||!data?.length?'<article class="placeholder">Os resultados oficiais serão publicados aqui.</article>':data.map(x=>'<article class="card"><h3>'+esc(x.titulo||"Resultado de GG")+'</h3><p>'+esc(x.descricao||"")+'</p><p><b>'+esc(x.pontos??"")+'</b> '+(x.pontos!==null?"PTS":"")+' • '+esc(x.data_resultado||"")+'</p></article>').join("")}
