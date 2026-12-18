@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#10070b"><title>Inscrições | CHERRY DOLLZ</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <style>
 :root{--bg:#10070b;--panel:#1b0b12;--wine:#4b1024;--red:#b71942;--gold:#d9b56d;--text:#fff7f5;--muted:#bdaeb3;--line:#563044}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,Arial,sans-serif}button,input{font:inherit}.top{padding:20px 5%;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:15px;background:#160a10}.brand{font-weight:900;letter-spacing:2px}.brand b,a{color:var(--gold)}a{text-decoration:none}.wrap{max-width:1250px;margin:35px auto;padding:0 18px}.login,.panel,.item{background:linear-gradient(145deg,#24101a,#150910);border:1px solid var(--line);border-top:2px solid var(--gold);padding:22px;border-radius:4px}.login{max-width:420px;margin:9vh auto}.login h1,h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400}.login h1{font-size:38px;margin:0 0 8px}.muted{color:var(--muted);line-height:1.7}.field{display:grid;gap:7px;margin:13px 0}.field label{font-size:10px;color:var(--gold);font-weight:800;letter-spacing:1px}.field input{width:100%;padding:12px;background:#10070b;border:1px solid #624052;color:white;outline:none;border-radius:3px}.btn{border:0;padding:11px 14px;background:linear-gradient(120deg,#a90f38,#d63e62);color:#fff;font-weight:900;font-size:10px;letter-spacing:.7px;cursor:pointer;border-radius:3px}.btn.secondary{background:#39202b;border:1px solid var(--line)}.btn.danger{background:#632034}.btn:disabled{opacity:.5;cursor:wait}.msg{min-height:20px;color:var(--gold);font-size:12px}.hidden{display:none!important}.bar{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}.tab{background:#21101a;color:var(--muted);border:1px solid var(--line);padding:12px 15px;cursor:pointer;font-weight:800;font-size:10px;letter-spacing:1px}.tab.active{background:#6c1732;color:white;border-color:var(--gold)}.tools{display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:12px;align-items:end;margin:18px 0}.item{padding:17px;border-top-width:1px}.item h3{margin:0 0 8px;font-size:17px}.item p{margin:5px 0;color:var(--muted);font-size:12px;line-height:1.65;overflow-wrap:anywhere}.list{display:grid;gap:11px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line)}.checkline{display:flex;align-items:center;gap:8px;color:var(--gold);font-size:11px;font-weight:800}.status{display:inline-block;padding:5px 8px;border:1px solid var(--line);color:var(--gold);font-size:9px;font-weight:900;letter-spacing:1px}.selectall{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px}@media(max-width:650px){.tools{grid-template-columns:1fr}.wrap{margin:20px auto}.top{padding:15px 5%}.actions .btn{flex:1}.item{padding:14px}}
 :root{--bg:#0d070b;--line:#432334;--muted:#c0adb5}
@@ -33,7 +34,7 @@ body{min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#32101e 0,tra
 <section id="dashboard" class="hidden">
 <div class="bar"><div><h1 style="margin:0">Central de recrutamento</h1><p id="who" class="muted">Gerencie candidaturas e encaminhe aprovadas para o elenco do site.</p></div></div>
 <div class="tabs"><button class="tab active" data-filter="Todas">TODAS</button><button class="tab" data-filter="Pendente">PENDENTES</button><button class="tab" data-filter="Aprovado">APROVADAS</button><button class="tab" data-filter="Reprovado">REPROVADAS</button><button class="tab" data-filter="Faltam">FALTAM ADICIONAR AO SITE</button></div>
-<div class="tools"><div class="field" style="margin:0"><label>BUSCAR POR NICK, NOME OU ID</label><input id="search" placeholder="Digite para pesquisar..."></div><div class="actions" style="margin:0"><button id="addSelected" class="btn">ADICIONAR SELECIONADOS AO SITE</button><button id="refresh" class="btn secondary">ATUALIZAR</button></div></div>
+<div class="tools"><div class="field" style="margin:0"><label>BUSCAR POR NICK, NOME OU ID</label><input id="search" placeholder="Digite para pesquisar..."></div><div class="actions" style="margin:0"><button id="addSelected" class="btn">ADICIONAR SELECIONADOS AO SITE</button><button id="refresh" class="btn secondary">ATUALIZAR</button><button id="enablePush" class="btn secondary">ATIVAR NOTIFICAÇÕES</button></div></div>
 <div class="bar" style="margin:12px 0"><label class="selectall"><input type="checkbox" id="selectAll"> SELECIONAR TODAS AS INSCRIÇÕES VISÍVEIS</label><span id="count" class="muted"></span></div>
 <div id="appList" class="list"></div><p id="globalMsg" class="msg" role="status"></p>
 </section></main>
@@ -42,9 +43,32 @@ body{min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#32101e 0,tra
 const $=id=>document.getElementById(id), client=window.supabase?.createClient(window.CD_SUPABASE_URL,window.CD_SUPABASE_KEY);
 if(!client){$("loginMsg").textContent="Não foi possível iniciar a conexão com o banco.";return}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let apps=[],memberGameIds=new Set(),filter="Todas",selected=new Set();
+let apps=[],memberGameIds=new Set(),filter="Todas",selected=new Set(),oneSignal=null,adminExternalId="cherry-dollz-admin";
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+window.OneSignalDeferred.push(async function(OneSignal){
+  try{
+    await OneSignal.init({
+      appId:"55aa2f89-1294-4e1e-86ac-6bdb98582bf8",
+      serviceWorkerPath:"/CHERRY-DOLLZ/OneSignalSDKWorker.js",
+      serviceWorkerParam:{scope:"/CHERRY-DOLLZ/"}
+    });
+    oneSignal=OneSignal;
+    const {data:{user}}=await client.auth.getUser();
+    if(user && await adminCheck()) await OneSignal.login(adminExternalId);
+  }catch(error){console.error("OneSignal não inicializou:",error)}
+});
+$("enablePush").addEventListener("click",async()=>{
+  if(!oneSignal){$("globalMsg").textContent="O sistema de notificações ainda está carregando. Atualize a página e tente novamente.";return}
+  try{
+    await oneSignal.Notifications.requestPermission();
+    await oneSignal.User.PushSubscription.optIn();
+    $("globalMsg").textContent=oneSignal.Notifications.permission
+      ? "Permissão concedida. Este dispositivo está configurado para receber avisos."
+      : "Permissão não concedida. Verifique as permissões de notificação do navegador.";
+  }catch(error){console.error(error);$("globalMsg").textContent="Não foi possível ativar as notificações neste navegador."}
+});
 async function adminCheck(){const {data:{user}}=await client.auth.getUser();if(!user)return false;const {data,error}=await client.from("admins_cd").select("user_id").eq("user_id",user.id).maybeSingle();if(error||!data){await client.auth.signOut();$("loginMsg").textContent="Este usuário não tem permissão de administrador.";return false}return true}
-async function showSession(){const {data:{session}}=await client.auth.getSession();if(!session){$("loginBox").classList.remove("hidden");$("dashboard").classList.add("hidden");$("logout").classList.add("hidden");return}if(await adminCheck()){$("loginBox").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");$("who").textContent=session.user.email||"Administrador";await loadApps()}else{$("loginBox").classList.remove("hidden");$("dashboard").classList.add("hidden")}}
+async function showSession(){const {data:{session}}=await client.auth.getSession();if(!session){$("loginBox").classList.remove("hidden");$("dashboard").classList.add("hidden");$("logout").classList.add("hidden");return}if(await adminCheck()){$("loginBox").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");$("who").textContent=session.user.email||"Administrador";if(oneSignal){try{await oneSignal.login(adminExternalId)}catch(e){console.error(e)}}await loadApps()}else{$("loginBox").classList.remove("hidden");$("dashboard").classList.add("hidden")}}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").textContent="Verificando acesso...";const {error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){$("loginMsg").textContent="E-mail ou senha inválidos.";return}await showSession()});
 $("logout").addEventListener("click",async()=>{await client.auth.signOut();await showSession()});
 async function loadApps(){const {data,error}=await client.from("inscricoes_cd").select("*").order("created_at",{ascending:false}).limit(500);if(error){$("globalMsg").textContent="Erro ao carregar inscrições. Verifique as políticas RLS.";console.error(error);return}apps=data||[];const {data:members,error:membersError}=await client.from("membros_cd").select("id_jogo");if(membersError){$("globalMsg").textContent="Inscrições carregadas, mas não foi possível conferir os membros já cadastrados.";console.error(membersError);return}memberGameIds=new Set((members||[]).map(m=>String(m.id_jogo||"").trim()).filter(Boolean));selected.clear();render()}
