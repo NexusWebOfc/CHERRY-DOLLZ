@@ -23,7 +23,7 @@
   const el=$("ggResults");if(!el)return;
   const [{data:rows,error},{data:lines,error:lineError}]=await Promise.all([
    client.from("gg_resultados_cd").select("id,membro_id,line_id,nick,funcao,pontos,meta,data_resultado").order("data_resultado",{ascending:false}).limit(300),
-   client.from("lines_cd").select("id,nome")
+   client.from("lines_cd").select("id,nome,metas_gg")
   ]);
   if(error||lineError){el.innerHTML='<article class="placeholder">Não foi possível carregar as pontuações das GG.</article>';console.error(error||lineError);return}
   if(!rows?.length){el.innerHTML='<article class="placeholder">As pontuações aparecerão aqui após o primeiro lançamento.</article>';return}
