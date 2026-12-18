@@ -49,8 +49,9 @@ window.OneSignalDeferred.push(async function(OneSignal){
   try{
     await OneSignal.init({
       appId:"55aa2f89-1294-4e1e-86ac-6bdb98582bf8",
-      serviceWorkerPath:"CHERRY-DOLLZ/OneSignalSDKWorker.js",
-      serviceWorkerParam:{scope:"/CHERRY-DOLLZ/"}
+      serviceWorkerPath:"/CHERRY-DOLLZ/OneSignalSDKWorker.js",
+      serviceWorkerParam:{scope:"/CHERRY-DOLLZ/"},
+      serviceWorkerOverrideForTypical:true
     });
     oneSignal=OneSignal;
     const {data:{user}}=await client.auth.getUser();
