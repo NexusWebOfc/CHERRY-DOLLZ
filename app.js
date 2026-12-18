@@ -21,7 +21,7 @@
  }
  async function loadGGResults(){
   const el=$("ggResults");if(!el)return;
-  const [{data:rows,error},{data:lines,lineError}]=await Promise.all([
+  const [{data:rows,error},{data:lines,error:lineError}]=await Promise.all([
    client.from("gg_resultados_cd").select("id,membro_id,line_id,nick,funcao,pontos,meta,data_resultado").order("data_resultado",{ascending:false}).limit(300),
    client.from("lines_cd").select("id,nome")
   ]);
