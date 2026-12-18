@@ -30,7 +30,7 @@ drop policy if exists "Public submit event requests CD" on public.eventos_solici
 create policy "Public submit event requests CD" on public.eventos_solicitacoes_cd for insert to anon, authenticated with check (
  status = 'Pendente'
  and length(regexp_replace(whatsapp, '[^0-9]', '', 'g')) between 10 and 13
- and exists (select 1 from public.eventos_disponibilidade_cd d where d.data_evento = data_evento and d.ativo = true and d.data_evento >= current_date and horario = any(d.horarios))
+ and exists (select 1 from public.eventos_disponibilidade_cd d where d.data_evento = eventos_solicitacoes_cd.data_evento and d.ativo = true and d.data_evento >= current_date and eventos_solicitacoes_cd.horario = any(d.horarios))
 );
 drop policy if exists "CD admins manage event requests" on public.eventos_solicitacoes_cd;
 create policy "CD admins manage event requests" on public.eventos_solicitacoes_cd for all to authenticated using (exists (select 1 from public.admins_cd a where a.user_id = auth.uid())) with check (exists (select 1 from public.admins_cd a where a.user_id = auth.uid()));
