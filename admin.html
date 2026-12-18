@@ -71,26 +71,26 @@ saveForm("resultForm","resultados_cd",["titulo","pontos","data_resultado","descr
 async function remove(table,id){if(!confirm("Tem certeza que deseja excluir este registro definitivamente?"))return;const {error}=await client.from(table).delete().eq("id",id);$("globalMsg").textContent=error?"Não foi possível excluir o registro.":"Registro excluído.";if(error)console.error(error);else await refreshAll()}
 async function moveMember(id,restore=false){const payload=restore?{ativo:true,removido:false}:{ativo:false,removido:true};const {error}=await client.from("membros_cd").update(payload).eq("id",id);$("globalMsg").textContent=error?"Não foi possível atualizar o membro.":(restore?"Membro restaurado no site.":"Membro movido para removidos.");if(error)console.error(error);else await refreshAll()}
 $("memberSearch").addEventListener("input",()=>renderMembers(window.cache_membros_cd||[]));
-let rosterMembers=[];
+let rosterMembers=[],rosterRoles={};
 async function openRoster(lineId){
  const line=(window.cache_lines_cd||[]).find(x=>String(x.id)===String(lineId));if(!line)return;
- const {data:assigned,error}=await client.from("line_membros_cd").select("membro_id").eq("line_id",lineId);
+ const {data:assigned,error}=await client.from("line_membros_cd").select("membro_id,funcao").eq("line_id",lineId);
  if(error){$("globalMsg").textContent="Não foi possível carregar jogadores. Execute a atualização SQL.";console.error(error);return}
- rosterMembers=(assigned||[]).map(x=>String(x.membro_id));$("rosterLineId").value=lineId;$("rosterTitle").textContent="Jogadores: "+line.nome;$("rosterSearch").value="";renderRosterOptions();$("lineRoster").classList.remove("hidden");$("lineRoster").scrollIntoView({behavior:"smooth",block:"center"});
+ rosterMembers=(assigned||[]).map(x=>String(x.membro_id));rosterRoles=Object.fromEntries((assigned||[]).map(x=>[String(x.membro_id),x.funcao||""]));$("rosterLineId").value=lineId;$("rosterTitle").textContent="Jogadores: "+line.nome;$("rosterSearch").value="";renderRosterOptions();$("lineRoster").classList.remove("hidden");$("lineRoster").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function renderRosterOptions(){
  const q=$("rosterSearch").value.trim().toLowerCase();
  const rows=(window.cache_membros_cd||[]).filter(x=>x.ativo&&!x.removido).filter(x=>!q||[x.nick,x.nome,x.id_jogo].some(v=>String(v||"").toLowerCase().includes(q)));
- $("rosterMembers").innerHTML=rows.length?rows.map(x=>'<label class="roster-option"><input type="checkbox" data-roster-member="'+x.id+'" '+(rosterMembers.includes(String(x.id))?"checked":"")+'> <span><b>'+esc(x.nick)+'</b><small>'+esc([x.nome,x.id_jogo&&"ID "+x.id_jogo].filter(Boolean).join(" • "))+'</small></span></label>').join(""):'<div class="empty">Nenhum membro encontrado.</div>';
+ $("rosterMembers").innerHTML=rows.length?rows.map(x=>'<div class="roster-option"><label style="display:flex;align-items:center;gap:9px;flex:1;min-width:0"><input type="checkbox" data-roster-member="'+x.id+'" '+(rosterMembers.includes(String(x.id))?"checked":"")+'> <span><b>'+esc(x.nick)+'</b><small>'+esc([x.nome,x.id_jogo&&"ID "+x.id_jogo].filter(Boolean).join(" • "))+'</small></span></label><select data-roster-role="'+x.id+'" aria-label="Função na line" style="max-width:125px;padding:8px;background:#10070b;color:white;border:1px solid #624052;border-radius:7px"><option value="">Função</option>'+["Rush","Cura","Gás","Suporte","Coringa"].map(role=>'<option value="'+role+'" '+((rosterRoles[String(x.id)]||x.funcao)===role?"selected":"")+'>'+role+'</option>').join("")+'</select></div>').join(""):'<div class="empty">Nenhum membro encontrado.</div>';
 }
 $("rosterSearch").addEventListener("input",renderRosterOptions);
-$("rosterMembers").addEventListener("change",e=>{const id=e.target.dataset.rosterMember;if(!id)return;if(e.target.checked){if(!rosterMembers.includes(String(id)))rosterMembers.push(String(id));}else rosterMembers=rosterMembers.filter(x=>x!==String(id));});
+$("rosterMembers").addEventListener("change",e=>{const id=e.target.dataset.rosterMember;if(id){if(e.target.checked){if(!rosterMembers.includes(String(id)))rosterMembers.push(String(id));}else rosterMembers=rosterMembers.filter(x=>x!==String(id));}const roleId=e.target.dataset.rosterRole;if(roleId)rosterRoles[String(roleId)]=e.target.value;});
 $("cancelRoster").addEventListener("click",()=>$("lineRoster").classList.add("hidden"));
 $("saveRoster").addEventListener("click",async()=>{
  const lineId=$("rosterLineId").value;if(!lineId)return;$("rosterMsg").textContent="Salvando jogadores...";
  const {error:delError}=await client.from("line_membros_cd").delete().eq("line_id",lineId);
  if(delError){$("rosterMsg").textContent="Erro ao atualizar jogadores.";console.error(delError);return;}
- if(rosterMembers.length){const {error:moveError}=await client.from("line_membros_cd").delete().in("membro_id",rosterMembers);if(moveError){$("rosterMsg").textContent="Não foi possível mover os jogadores selecionados.";console.error(moveError);return;}const rows=rosterMembers.map(id=>({line_id:lineId,membro_id:id}));const {error:insError}=await client.from("line_membros_cd").insert(rows);if(insError){$("rosterMsg").textContent="Falha ao salvar jogadores.";console.error(insError);return;}}
+ if(rosterMembers.length){const {error:moveError}=await client.from("line_membros_cd").delete().in("membro_id",rosterMembers);if(moveError){$("rosterMsg").textContent="Não foi possível mover os jogadores selecionados.";console.error(moveError);return;}const rows=rosterMembers.map(id=>({line_id:lineId,membro_id:id,funcao:rosterRoles[String(id)]||null}));const {error:insError}=await client.from("line_membros_cd").insert(rows);if(insError){$("rosterMsg").textContent="Falha ao salvar jogadores.";console.error(insError);return;}}
  $("rosterMsg").textContent="Jogadores da line atualizados!";
 });
 
