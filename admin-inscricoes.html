@@ -43,7 +43,7 @@ body{min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#32101e 0,tra
 const $=id=>document.getElementById(id), client=window.supabase?.createClient(window.CD_SUPABASE_URL,window.CD_SUPABASE_KEY);
 if(!client){$("loginMsg").textContent="Não foi possível iniciar a conexão com o banco.";return}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let apps=[],memberGameIds=new Set(),filter="Todas",selected=new Set(),oneSignal=null,adminExternalId="cherry-dollz-admin";
+let apps=[],memberGameIds=new Set(),filter="Todas",selected=new Set(),oneSignal=null,oneSignalError=null,adminExternalId="cherry-dollz-admin";
 window.OneSignalDeferred=window.OneSignalDeferred||[];
 window.OneSignalDeferred.push(async function(OneSignal){
   try{
@@ -55,17 +55,18 @@ window.OneSignalDeferred.push(async function(OneSignal){
     oneSignal=OneSignal;
     const {data:{user}}=await client.auth.getUser();
     if(user && await adminCheck()) await OneSignal.login(adminExternalId);
-  }catch(error){console.error("OneSignal não inicializou:",error)}
+  }catch(error){oneSignalError=error;console.error("OneSignal não inicializou:",error);$("globalMsg").textContent="Erro ao iniciar notificações: "+(error?.message||"verifique o console do navegador")}
 });
 $("enablePush").addEventListener("click",async()=>{
-  if(!oneSignal){$("globalMsg").textContent="O sistema de notificações ainda está carregando. Atualize a página e tente novamente.";return}
+  $("globalMsg").textContent="Solicitando permissão de notificações...";
+  if(!oneSignal){$("globalMsg").textContent=oneSignalError?"OneSignal apresentou erro ao iniciar: "+(oneSignalError.message||"erro desconhecido"):"O OneSignal ainda está carregando. Aguarde alguns segundos e clique novamente.";return}
   try{
-    await oneSignal.Notifications.requestPermission();
+    if(!oneSignal.Notifications.isPushSupported()){$("globalMsg").textContent="Este navegador ou dispositivo não oferece suporte a notificações push.";return}
+    const granted=await oneSignal.Notifications.requestPermission();
+    if(!granted && !oneSignal.Notifications.permission){$("globalMsg").textContent="A permissão não foi concedida. Confira se as notificações deste site estão permitidas nas configurações do navegador.";return}
     await oneSignal.User.PushSubscription.optIn();
-    $("globalMsg").textContent=oneSignal.Notifications.permission
-      ? "Permissão concedida. Este dispositivo está configurado para receber avisos."
-      : "Permissão não concedida. Verifique as permissões de notificação do navegador.";
-  }catch(error){console.error(error);$("globalMsg").textContent="Não foi possível ativar as notificações neste navegador."}
+    $("globalMsg").textContent="Permissão concedida! Dispositivo registrado para receber notificações.";
+  }catch(error){console.error("Erro ao ativar push:",error);$("globalMsg").textContent="Falha ao ativar: "+(error?.message||"verifique as permissões do navegador")}
 });
 async function adminCheck(){const {data:{user}}=await client.auth.getUser();if(!user)return false;const {data,error}=await client.from("admins_cd").select("user_id").eq("user_id",user.id).maybeSingle();if(error||!data){await client.auth.signOut();$("loginMsg").textContent="Este usuário não tem permissão de administrador.";return false}return true}
 async function showSession(){const {data:{session}}=await client.auth.getSession();if(!session){$("loginBox").classList.remove("hidden");$("dashboard").classList.add("hidden");$("logout").classList.add("hidden");return}if(await adminCheck()){$("loginBox").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");$("who").textContent=session.user.email||"Administrador";if(oneSignal){try{await oneSignal.login(adminExternalId)}catch(e){console.error(e)}}await loadApps()}else{$("loginBox").classList.remove("hidden");$("dashboard").classList.add("hidden")}}
