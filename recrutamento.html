@@ -68,8 +68,13 @@ if(d.guerras!=="Sim"){msg.textContent="A participação nas guerras é obrigató
 const digits=d.contato.replace(/\D/g,"");if(digits.length<10||digits.length>11){msg.textContent="Informe um WhatsApp válido com DDD.";return}
 const payload={nome_completo:d.nome_completo.trim(),nick:d.nick.trim(),id_jogo:d.id_jogo.trim(),idade:Number(d.idade),nivel_conta:Number(d.nivel_conta),cidade:d.cidade.trim(),contato:d.contato.trim(),funcao:d.funcao,patente:d.patente,atividade:d.atividade,guerras:d.guerras,disponibilidade:d.guerras,acompanha_grupo:d.acompanha_grupo,line_organizada:d.line_organizada,sobre:"",status:"Pendente"};
 btn.disabled=true;msg.textContent="Enviando sua inscrição...";
-const {error}=await client.from("inscricoes_cd").insert(payload);btn.disabled=false;
-if(error){console.error(error);msg.textContent="Não foi possível enviar. Confira sua conexão e tente novamente.";return}
-msg.textContent="Inscrição enviada com sucesso! Sua candidatura ficará pendente até a avaliação da liderança.";form.reset();current=0;show();window.scrollTo({top:0,behavior:"smooth"});
+try {
+ const {error}=await client.from("inscricoes_cd").insert(payload);
+ if(error){console.error("Erro ao enviar inscrição CHERRY DOLLZ:",error);msg.textContent="Falha ao salvar inscrição ("+(error.code||"sem código")+"): "+(error.message||"Erro desconhecido")+". Envie esta mensagem à administração.";return}
+ msg.textContent="Inscrição enviada com sucesso! Sua candidatura ficará pendente até a avaliação da liderança.";form.reset();current=0;show();window.scrollTo({top:0,behavior:"smooth"});
+} catch(error) {
+ console.error("Falha de conexão ao enviar inscrição:",error);
+ msg.textContent="Falha de comunicação com o Supabase: "+(error?.message||"verifique a conexão e tente novamente.");
+} finally { btn.disabled=false; }
 });show()})();
 </script></body></html>
