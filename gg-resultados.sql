@@ -1,3 +1,8 @@
+-- CHERRY DOLLZ | Metas configuráveis por line
+-- A meta individual é definida por função. A meta geral da line soma as metas de todos os jogadores vinculados.
+ALTER TABLE public.lines_cd ADD COLUMN IF NOT EXISTS metas_gg jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE public.line_membros_cd ADD COLUMN IF NOT EXISTS funcao text;
+
 -- CHERRY DOLLZ | Resultados individuais de GG
 -- IDs UUID conforme a estrutura atual de membros_cd e lines_cd.
 create table if not exists public.gg_resultados_cd (
